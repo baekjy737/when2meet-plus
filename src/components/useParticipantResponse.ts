@@ -250,7 +250,7 @@ export function useParticipantResponse(eventId: string, setPeople: Dispatch<SetS
   }
 
   function signOut() {
-    if (saving || !confirm("이 기기에서 로그아웃할까요? 다시 수정하려면 비밀번호 또는 개인 수정 링크가 필요합니다.")) return;
+    if (saving || !confirm("이 기기에서 로그아웃할까요?")) return;
     clearSession();
   }
 

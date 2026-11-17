@@ -62,7 +62,7 @@ export default function EventView({ event, initialPeople }: { event: PublicEvent
               </div>
               <div className="response-access">
                 <h3>다른 기기에서 내 응답 수정</h3>
-                <p className="muted small">등록한 비밀번호 또는 개인 수정 링크로 접속할 수 있습니다. 이름만으로는 기존 응답을 열 수 없습니다.</p>
+                <p className="muted small">같은 이름(설정했다면 비밀번호도)이나 개인 수정 링크로 접속할 수 있습니다.</p>
                 <button disabled={busy} onClick={response.createLink}>{privateLink ? "수정 링크 새로 발급" : "개인 수정 링크 발급"}</button>
                 <p className="muted small">새로 발급하면 이전 개인 수정 링크는 사용할 수 없습니다.</p>
                 {privateLink && <div className="private-link">
@@ -79,7 +79,7 @@ export default function EventView({ event, initialPeople }: { event: PublicEvent
               <label className="field"><span>이름</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} required autoComplete="username" /></label>
               {similar.length > 0 && <p className="response-notice small">비슷한 이름이 이미 있어요: {similar.map((p) => p.name).join(", ")}. 본인의 기존 응답이라면 등록한 이름과 비밀번호 또는 개인 수정 링크로 접속하세요. 새 참가자는 구분되는 이름을 사용해 주세요.</p>}
               <label className="field"><span>비밀번호 <small>(선택 · 이 이벤트에서만 사용)</small></span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
-              <p className="muted small">처음 참여할 때 비밀번호는 선택입니다. 설정하면 다른 기기에서도 이름과 비밀번호로 수정할 수 있습니다. 비밀번호 없이 참여하면 이 기기 또는 개인 수정 링크로 수정하세요.</p>
+              <p className="muted small">비밀번호는 선택입니다. 비밀번호 없이 참여하면 같은 이름으로 다시 들어와 수정할 수 있지만, 다른 사람도 그 이름으로 수정할 수 있어요. 설정하면 이름과 비밀번호가 있어야 수정할 수 있습니다.</p>
               {status && <p className="error" role="alert">{status}</p>}
               <button className="primary" disabled={busy || !name.trim()}>{busy ? "접속 중…" : "시작하기"}</button>
               <p className="muted small">기존 응답의 수정 수단을 잃었다면 이벤트 관리자에게 개인 수정 링크 재발급을 요청하세요.</p>
