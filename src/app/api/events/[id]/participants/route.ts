@@ -9,11 +9,12 @@ const protectedResponse = () => NextResponse.json({
   error: "이미 응답한 이름입니다. 기존 기기, 비밀번호 또는 개인 수정 링크로 들어오세요.",
 }, { status: 409 });
 const invalidSession = () => NextResponse.json({ code: "SESSION_INVALID", error: "수정 권한을 확인할 수 없습니다. 비밀번호나 개인 수정 링크로 다시 들어오세요." }, { status: 401 });
+const wrongPassword = () => NextResponse.json({ code: "PASSWORD_INVALID", error: "비밀번호가 틀렸습니다" }, { status: 401 });
 const response = (p: Participant, token: string, status = 200) => NextResponse.json({
   participantId: p.id, name: p.name, token, slots: p.slots, revision: p.revision,
 }, { status, headers: { "cache-control": "no-store" } });
 
-/** First participation needs only a name. Re-entry requires proof of ownership. */
+/** First participation needs only a name. Re-entry needs ownership proof, or only the name if the response has no password. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const body = await req.json().catch(() => null);
@@ -31,7 +32,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const token = newSecret();
 
   if (existing) {
-    const proof: ParticipantProof = {};
+    // Only a plain name entry may open a no-password response; stale tokens and links must still fail.
+    const byName = !participantId && !body.token && !body.editKey;
+    // A password typed for a response that never set one must not be silently accepted or adopted.
+    if (byName && !existing.passwordHash && password) return wrongPassword();
+    const proof: ParticipantProof = byName && !existing.passwordHash ? { noPassword: true } : {};
     if (typeof body.token === "string" && body.token) proof.sessionHash = sha256(body.token);
     if (typeof body.editKey === "string" && body.editKey) proof.editKeyHash = sha256(body.editKey);
     if (existing.passwordHash && password && verifyPassword(password, existing.passwordHash)) proof.passwordHash = existing.passwordHash;
@@ -41,7 +46,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return current ? response(current, token) : invalidSession();
     }
     if (body.token || body.editKey) return invalidSession();
-    if (existing.passwordHash) return NextResponse.json({ code: "PASSWORD_INVALID", error: "비밀번호가 틀렸습니다" }, { status: 401 });
+    if (existing.passwordHash) return wrongPassword();
     return protectedResponse();
   }
   if (participantId || body.token || body.editKey) return invalidSession();

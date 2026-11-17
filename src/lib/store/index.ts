@@ -1,6 +1,6 @@
 import type { EventRecord, Participant } from "../types";
 
-export type ParticipantProof = { sessionHash?: string; passwordHash?: string; editKeyHash?: string };
+export type ParticipantProof = { sessionHash?: string; passwordHash?: string; editKeyHash?: string; noPassword?: true };
 export type AvailabilityUpdate =
   | { status: "saved" | "conflict"; participant: Participant }
   | { status: "unauthorized" };

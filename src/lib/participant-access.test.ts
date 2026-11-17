@@ -74,16 +74,20 @@ test("legacy session migration preserves original tokens once and never resurrec
   migrated.close();
 });
 
-test("same-name registration cannot claim an existing unprotected response or invalidate its session", async () => {
+test("unprotected response reopens by name only; a password attempt is rejected without locking it", async () => {
   const id = "protected";
   await store.createEvent(event(id));
-  const created = await joinEvent(id, "A");
-  assert.equal(created.status, 201);
-  const a = await created.json();
-  const intrusion = await joinEvent(id, " A ");
-  assert.equal(intrusion.status, 409);
-  assert.equal((await intrusion.json()).code, "RESPONSE_PROTECTED");
-  assert.equal((await read(id, a.participantId, a.token)).status, 200);
+  const a = await (await joinEvent(id, "A")).json();
+  const again = await joinEvent(id, " A ");
+  assert.equal(again.status, 200);
+  const b = await again.json();
+  assert.equal(b.participantId, a.participantId);
+  assert.notEqual(b.token, a.token);
+  assert.equal((await read(id, a.participantId, a.token)).status, 200); // the first device keeps its session
+  const withPassword = await joinEvent(id, "A", "pw");
+  assert.equal(withPassword.status, 401);
+  assert.deepEqual(await withPassword.json(), { code: "PASSWORD_INVALID", error: "비밀번호가 틀렸습니다" });
+  assert.equal((await joinEvent(id, "A")).status, 200); // the rejected attempt did not lock the response
   const publicData = await loadEvent(id);
   assert.deepEqual(Object.keys(publicData!.people[0]).sort(), ["id", "name", "revision", "slots"]);
 });
@@ -216,5 +220,10 @@ test("storage rechecks session/edit proof and revision at mutation time across d
     await two.deleteParticipant("race", "person");
     assert.equal((await one.updateAvailability("race", "person", stale.sessionHash, 1, [])).status, "unauthorized");
     assert.equal(await one.getParticipant("race", "person"), null);
+    // The no-password proof is rechecked at write time too.
+    await one.createParticipant({ ...person("race", "open"), sessionHash: sha256("open") });
+    await one.createParticipant({ ...person("race", "locked"), sessionHash: sha256("locked"), passwordHash: "x" });
+    assert.equal(await two.grantParticipantSession("race", "open", sha256("s1"), { noPassword: true }), true);
+    assert.equal(await two.grantParticipantSession("race", "locked", sha256("s2"), { noPassword: true }), false);
   } finally { one.close(); two.close(); }
 });

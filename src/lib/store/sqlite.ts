@@ -146,8 +146,10 @@ export class SqliteStore implements EventStore {
       SELECT ?, p.id, ? FROM participants p WHERE p.event_id = ? AND p.id = ? AND (
         EXISTS (SELECT 1 FROM participant_sessions s WHERE s.participant_id = p.id AND s.session_hash = ?)
         OR (? IS NOT NULL AND p.password_hash = ?) OR (? IS NOT NULL AND p.edit_key_hash = ?)
+        OR (? = 1 AND p.password_hash IS NULL)
       )`).run(sessionHash, new Date().toISOString(), eventId, participantId, proof.sessionHash ?? "",
-        proof.passwordHash ?? null, proof.passwordHash ?? null, proof.editKeyHash ?? null, proof.editKeyHash ?? null);
+        proof.passwordHash ?? null, proof.passwordHash ?? null, proof.editKeyHash ?? null, proof.editKeyHash ?? null,
+        proof.noPassword ? 1 : 0);
     return result.changes > 0;
   }
 
